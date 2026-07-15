@@ -77,7 +77,7 @@ $products = mysqli_query($conn, "
 <div class="admin-layout">
 
     <aside class="sidebar">
-        <h2>ADMIN</h2>
+        <h2>Thành Nhân TNC</h2>
         <a href="dashboard.php">Tổng quan</a>
         <a href="shops.php">Doanh nghiệp</a>
         <a href="categories.php">Danh mục</a>

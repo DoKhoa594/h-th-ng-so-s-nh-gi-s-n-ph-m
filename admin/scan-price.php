@@ -27,22 +27,277 @@ function getHtml($url) {
     return $html;
 }
 
-function extractPrice($html) {
-    if (!$html) {
-        return null;
-    }
+function cleanPrice($priceText) {
+    $priceText = strip_tags($priceText);
+    $priceText = html_entity_decode($priceText, ENT_QUOTES, 'UTF-8');
 
-    preg_match_all('/([0-9]{1,3}(\.[0-9]{3})+)\s*(₫|đ|VNĐ|vnd)?/iu', $html, $matches);
+    if (preg_match('/[0-9]{1,3}([.,][0-9]{3})+/', $priceText, $match)) {
+        $priceNumber = str_replace(['.', ','], '', $match[0]);
 
-    if (!empty($matches[1])) {
-        $priceText = $matches[1][0];
-        $priceNumber = str_replace('.', '', $priceText);
-
-        return (int)$priceNumber;
+        if ($priceNumber >= 100000 && $priceNumber <= 300000000) {
+            return (int)$priceNumber;
+        }
     }
 
     return null;
 }
+
+function extractDefault($html) {
+    if (!$html) {
+        return null;
+    }
+
+    preg_match_all('/([0-9]{1,3}([.,][0-9]{3})+)\s*(₫|đ|VNĐ|vnd)?/iu', $html, $matches);
+
+    if (!empty($matches[1])) {
+        $prices = [];
+
+        foreach ($matches[1] as $priceText) {
+            $price = cleanPrice($priceText);
+
+            if ($price && $price >= 100000 && $price <= 300000000) {
+                $prices[] = $price;
+            }
+        }
+
+        if (!empty($prices)) {
+            sort($prices);
+            return $prices[0];
+        }
+    }
+
+    return null;
+}
+
+function extractGearVN($html) {
+    if (!$html) {
+        return null;
+    }
+
+    $patterns = [
+    
+        // <div class="product-price has-countdown notyet">
+        //     <span class="pro-price">25.790.000đ</span>
+        //     <del>29.090.000đ</del>
+        // </div>
+        '/<div[^>]*class=["\'][^"\']*product-price[^"\']*["\'][^>]*>.*?<span[^>]*class=["\'][^"\']*pro-price[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+
+        // Bắt trực tiếp giá sale
+        '/<span[^>]*class=["\'][^"\']*pro-price[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+
+        // Dự phòng các class cũ của GearVN
+        '/<span[^>]*class=["\'][^"\']*proloop-price-highlight[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+        '/<span[^>]*class=["\'][^"\']*product-price-highlight[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+
+        // Dự phòng chung
+        '/<[^>]*class=["\'][^"\']*(sale-price|special-price|current-price|price-new|price-sale)[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+    ];
+
+    foreach ($patterns as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $text = isset($match[2]) ? $match[2] : $match[1];
+            $price = cleanPrice($text);
+
+            if ($price && $price >= 1000000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    return extractDefault($html);
+}
+
+function extractTNC($html) {
+    $patterns = [
+        // Thành Nhân TNC: <div class="price-current"><span class="new-price">32,990,000đ</span></div>
+        '/<div[^>]*class=["\'][^"\']*price-current[^"\']*["\'][^>]*>.*?<span[^>]*class=["\'][^"\']*new-price[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+
+        // Dự phòng: new-price
+        '/<span[^>]*class=["\'][^"\']*new-price[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+        '/<[^>]*class=["\'][^"\']*new-price[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+    ];
+
+    foreach ($patterns as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $price = cleanPrice($match[1]);
+
+            if ($price && $price >= 100000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    return extractDefault($html);
+}
+
+function extractPhongVu($html) {
+    $patterns = [
+        // Phong Vũ: <div type="title" color="primary500" class="css-i9y0fp">39.590.000&nbsp;đ</div>
+        '/<div(?=[^>]*type=["\']title["\'])(?=[^>]*color=["\']primary500["\'])(?=[^>]*class=["\'][^"\']*css-i9y0fp[^"\']*["\'])[^>]*>(.*?)<\/div>/is',
+
+        // Dự phòng: class giá hiện tại
+        '/<div[^>]*class=["\'][^"\']*css-i9y0fp[^"\']*["\'][^>]*>(.*?)<\/div>/is',
+
+        // Dự phòng nếu class đổi nhưng vẫn còn type + color
+        '/<div(?=[^>]*type=["\']title["\'])(?=[^>]*color=["\']primary500["\'])[^>]*>(.*?)<\/div>/is',
+
+        // Dự phòng chung
+        '/<[^>]*class=["\'][^"\']*(price-current|current-price|sale-price|special-price|product-price|price-sale)[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+    ];
+
+    foreach ($patterns as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $text = isset($match[2]) ? $match[2] : $match[1];
+            $price = cleanPrice($text);
+
+            if ($price && $price >= 1000000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    return extractDefault($html);
+}
+
+function extractAnPhat($html) {
+    if (!$html) {
+        return null;
+    }
+
+    // An Phát: ưu tiên data-price
+    // <td class="text-18 js-pro-total-price" data-price="31990000">
+    $patternsDataPrice = [
+        '/<td[^>]*class=["\'][^"\']*js-pro-total-price[^"\']*["\'][^>]*data-price=["\']([0-9]+)["\'][^>]*>/is',
+        '/<[^>]*data-price=["\']([0-9]+)["\'][^>]*class=["\'][^"\']*js-pro-total-price[^"\']*["\'][^>]*>/is',
+        '/<[^>]*class=["\'][^"\']*js-pro-total-price[^"\']*["\'][^>]*data-price=["\']([0-9]+)["\'][^>]*>/is',
+    ];
+
+    foreach ($patternsDataPrice as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $price = (int)$match[1];
+
+            if ($price >= 100000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    // Nếu không có data-price thì lấy text trong class js-pro-total-price
+    $patternsText = [
+        '/<td[^>]*class=["\'][^"\']*js-pro-total-price[^"\']*["\'][^>]*>(.*?)<\/td>/is',
+        '/<[^>]*class=["\'][^"\']*js-pro-total-price[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+
+        // Dự phòng khối giá
+        '/<div[^>]*class=["\'][^"\']*pro-info-price-container[^"\']*["\'][^>]*>.*?<td[^>]*class=["\'][^"\']*text-18[^"\']*["\'][^>]*>(.*?)<\/td>/is',
+    ];
+
+    foreach ($patternsText as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $price = cleanPrice($match[1]);
+
+            if ($price && $price >= 100000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    return extractDefault($html);
+}
+function extractHoangHaPC($html) {
+    if (!$html) {
+        return null;
+    }
+
+    $patterns = [
+        
+        // <p class="pd-price ...">990.000 đ</p>
+        '/<p[^>]*class=["\'][^"\']*pd-price[^"\']*["\'][^>]*>(.*?)<\/p>/is',
+
+        // Dự phòng nếu đổi từ p sang thẻ khác
+        '/<[^>]*class=["\'][^"\']*pd-price[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+
+        // Dự phòng trong khối giá
+        '/<div[^>]*class=["\'][^"\']*pd-price-group[^"\']*["\'][^>]*>.*?<[^>]*class=["\'][^"\']*pd-price[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+    ];
+
+    foreach ($patterns as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $price = cleanPrice($match[1]);
+
+            if ($price && $price >= 100000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    return extractDefault($html);
+}
+function extractMemoryZone($html) {
+    if (!$html) {
+        return null;
+    }
+
+    $patterns = [
+    
+        // <span class="special-price">
+        //     <span class="price product-price">5.490.000 đ</span>
+        // </span>
+        '/<span[^>]*class=["\'][^"\']*special-price[^"\']*["\'][^>]*>.*?<span[^>]*class=["\'][^"\']*product-price[^"\']*["\'][^>]*>(.*?)<\/span>/is',
+
+        // Bắt trực tiếp class product-price
+        '/<span(?=[^>]*class=["\'][^"\']*product-price[^"\']*["\'])[^>]*>(.*?)<\/span>/is',
+
+        // Dự phòng nếu thẻ không phải span
+        '/<[^>]*class=["\'][^"\']*product-price[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+
+        // Dự phòng class special-price
+        '/<[^>]*class=["\'][^"\']*special-price[^"\']*["\'][^>]*>(.*?)<\/[^>]+>/is',
+    ];
+
+    foreach ($patterns as $pattern) {
+        if (preg_match($pattern, $html, $match)) {
+            $price = cleanPrice($match[1]);
+
+            if ($price && $price >= 100000 && $price <= 300000000) {
+                return $price;
+            }
+        }
+    }
+
+    return extractDefault($html);
+}
+function extractPriceByWebsite($html, $url) {
+    $url = strtolower($url);
+
+    if (strpos($url, 'gearvn.com') !== false) {
+        return extractGearVN($html);
+    }
+
+    if (strpos($url, 'phongvu.vn') !== false) {
+        return extractPhongVu($html);
+    }
+
+    if (strpos($url, 'tnc.com.vn') !== false) {
+        return extractTNC($html);
+    }
+   if (
+    strpos($url, 'memoryzone.com.vn') !== false ||
+    strpos($url, 'memoryzone.vn') !== false
+) {
+    return extractMemoryZone($html);
+}
+    if (strpos($url, 'anphatpc.com.vn') !== false || strpos($url, 'anphatpc.com') !== false) {
+        return extractAnPhat($html);
+    }
+    if (
+    strpos($url, 'hoanghapc.vn') !== false ||
+    strpos($url, 'hoanghapc.com') !== false
+    ) {
+    return extractHoangHaPC($html);
+    }
+    return extractDefault($html);
+    }
+
 
 if (isset($_POST['scan_product'])) {
     $product_id = (int)$_POST['product_id'];
@@ -75,7 +330,7 @@ if (isset($_POST['scan_product'])) {
 
     while ($row = mysqli_fetch_assoc($links)) {
         $html = getHtml($row['product_url']);
-        $price = extractPrice($html);
+        $price = extractPriceByWebsite($html, $row['product_url']);
 
         if ($price) {
             mysqli_query($conn, "
@@ -129,7 +384,7 @@ $history = mysqli_query($conn, "
 <div class="admin-layout">
 
     <aside class="sidebar">
-        <h2>ADMIN</h2>
+        <h2>Thành Nhân TNC</h2>
         <a href="dashboard.php">Tổng quan</a>
         <a href="shops.php">Doanh nghiệp</a>
         <a href="categories.php">Danh mục</a>

@@ -7,11 +7,62 @@ if (!isset($_SESSION["admin"])) {
     exit();
 }
 
+/* THÔNG BÁO */
+function setNotice($type, $message) {
+    $_SESSION['notice'] = [
+        'type' => $type,
+        'message' => $message
+    ];
+}
+
+function showNotice() {
+    if (!isset($_SESSION['notice'])) {
+        return;
+    }
+
+    $type = $_SESSION['notice']['type'];
+    $message = $_SESSION['notice']['message'];
+
+    $icon = 'ⓘ';
+    $title = 'Thông báo';
+
+    if ($type == 'success') {
+        $icon = '✓';
+        $title = 'Thành công';
+    } elseif ($type == 'error') {
+        $icon = '✕';
+        $title = 'Thất bại';
+    } elseif ($type == 'warning') {
+        $icon = '!';
+        $title = 'Cảnh báo';
+    }
+
+    echo '
+        <div class="page-alert alert-' . $type . '">
+            <div class="alert-icon">' . $icon . '</div>
+            <div class="alert-content">
+                <strong>' . $title . '</strong>
+                <p>' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</p>
+            </div>
+            <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+    ';
+
+    unset($_SESSION['notice']);
+}
+
 /* THÊM DANH MỤC */
 if (isset($_POST['add_category'])) {
     $name = $_POST['name'];
 
-    mysqli_query($conn, "INSERT INTO categories(name) VALUES('$name')");
+    $result = mysqli_query($conn, "INSERT INTO categories(name) VALUES('$name')");
+
+    if ($result) {
+        setNotice('success', 'Thêm danh mục mới thành công.');
+    } else {
+        setNotice('error', 'Không thể thêm danh mục. Vui lòng thử lại.');
+    }
+
     header("Location: categories.php");
     exit();
 }
@@ -20,7 +71,14 @@ if (isset($_POST['add_category'])) {
 if (isset($_GET['delete'])) {
     $id = $_GET['delete'];
 
-    mysqli_query($conn, "DELETE FROM categories WHERE id = $id");
+    $result = mysqli_query($conn, "DELETE FROM categories WHERE id = $id");
+
+    if ($result) {
+        setNotice('success', 'Xóa danh mục thành công.');
+    } else {
+        setNotice('error', 'Không thể xóa danh mục này vì có thể đang có sản phẩm thuộc danh mục đó.');
+    }
+
     header("Location: categories.php");
     exit();
 }
@@ -35,13 +93,107 @@ $categories = mysqli_query($conn, "SELECT * FROM categories ORDER BY id DESC");
     <meta charset="UTF-8">
     <title>Quản lý Danh mục</title>
     <link rel="stylesheet" href="../assets/css/admin.css">
+
+    <style>
+        .page-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 16px 18px;
+            margin-bottom: 22px;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            animation: slideDown 0.25s ease;
+        }
+
+        .alert-icon {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: white;
+        }
+
+        .alert-content strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+
+        .alert-content p {
+            margin: 0;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .alert-close {
+            margin-left: auto;
+            border: none;
+            background: transparent;
+            font-size: 24px;
+            cursor: pointer;
+            opacity: 0.6;
+            line-height: 1;
+        }
+
+        .alert-close:hover {
+            opacity: 1;
+        }
+
+        .alert-success {
+            background: #e8f5ee;
+            border-color: #b7e2c8;
+            color: #005c2f;
+        }
+
+        .alert-success .alert-icon {
+            background: #006837;
+        }
+
+        .alert-error {
+            background: #fff1f0;
+            border-color: #ffccc7;
+            color: #b42318;
+        }
+
+        .alert-error .alert-icon {
+            background: #d93025;
+        }
+
+        .alert-warning {
+            background: #fff8e1;
+            border-color: #ffe08a;
+            color: #8a5a00;
+        }
+
+        .alert-warning .alert-icon {
+            background: #f9ab00;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
 </head>
 <body>
 
 <div class="admin-layout">
 
     <aside class="sidebar">
-        <h2>ADMIN</h2>
+        <h2>Thành Nhân TNC</h2>
         <a href="dashboard.php">Tổng quan</a>
         <a href="shops.php">Doanh nghiệp</a>
         <a href="categories.php">Danh mục</a>
@@ -60,6 +212,8 @@ $categories = mysqli_query($conn, "SELECT * FROM categories ORDER BY id DESC");
                 <p>Thêm và quản lý danh mục linh kiện phần cứng</p>
             </div>
         </div>
+
+        <?php showNotice(); ?>
 
         <div class="card">
             <h3>Thêm danh mục mới</h3>
