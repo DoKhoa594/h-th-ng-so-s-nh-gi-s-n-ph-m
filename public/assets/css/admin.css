@@ -261,3 +261,79 @@ td {
 .admin-suggestion-item:hover {
   background: #e8f5ee;
 }
+.page-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.alert-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: white;
+}
+
+.alert-content strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+.alert-content p {
+  margin: 0;
+  font-size: 14px;
+  color: #444;
+}
+
+.alert-close {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+  opacity: 0.6;
+  line-height: 1;
+  color: #333;
+  padding: 0;
+}
+
+.alert-success {
+  background: #e8f5ee;
+  border-color: #b7e2c8;
+  color: #005c2f;
+}
+
+.alert-success .alert-icon {
+  background: #006837;
+}
+
+.alert-error {
+  background: #fff1f0;
+  border-color: #ffccc7;
+  color: #b42318;
+}
+
+.alert-error .alert-icon {
+  background: #d93025;
+}
+
+.alert-warning {
+  background: #fff8e1;
+  border-color: #ffe08a;
+  color: #8a5a00;
+}
+
+.alert-warning .alert-icon {
+  background: #f9ab00;
+}
