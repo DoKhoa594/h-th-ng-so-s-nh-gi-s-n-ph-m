@@ -31,6 +31,9 @@ use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\CategoryController;
 use App\Controllers\Admin\ShopController;
 use App\Controllers\Admin\ProductController;
+use App\Controllers\Admin\ProductLinkController;
+use App\Controllers\Admin\PriceController;
+use App\Controllers\Admin\ScanPriceController;
 $router = new Router();
 
 $router->get('/', [AuthController::class, 'login']);
@@ -53,6 +56,17 @@ $router->get('/admin/shops/delete', [ShopController::class, 'delete']);
 $router->get('/admin/products', [ProductController::class, 'index']);
 $router->post('/admin/products/store', [ProductController::class, 'store']);
 $router->get('/admin/products/delete', [ProductController::class, 'delete']);
+$router->get('/admin/product-links', [ProductLinkController::class, 'index']);
+$router->post('/admin/product-links/store', [ProductLinkController::class, 'store']);
+$router->get('/admin/product-links/delete', [ProductLinkController::class, 'delete']);
+
+$router->get('/admin/prices', [PriceController::class, 'index']);
+$router->post('/admin/prices/store', [PriceController::class, 'store']);
+$router->get('/admin/prices/delete', [PriceController::class, 'delete']);
+ 
+$router->get('/admin/scan-price', [ScanPriceController::class, 'index']);
+$router->post('/admin/scan-price', [ScanPriceController::class, 'scan']);
+
 
 $router->dispatch();
 
