@@ -23,6 +23,25 @@ class ProductLink
         ");
     }
 
+    public static function allForScan()
+{
+    $conn = Database::connect();
+
+    return mysqli_query($conn, "
+        SELECT 
+            pl.id,
+            pl.product_id,
+            pl.shop_id,
+            pl.product_url,
+            p.name AS product_name,
+            s.name AS shop_name,
+            s.is_own_shop
+        FROM product_links pl
+        JOIN products p ON pl.product_id = p.id
+        JOIN shops s ON pl.shop_id = s.id
+        ORDER BY p.id DESC, pl.id DESC
+    ");
+}
     public static function create($productId, $shopId, $productUrl)
     {
         $conn = Database::connect();

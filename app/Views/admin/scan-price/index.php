@@ -22,30 +22,45 @@
 
         <?php require __DIR__ . '/../../layouts/admin-flash.php'; ?>
 
-        <div class="card">
+    <div class="card">
+    <div class="card-header-row">
+        <div>
             <h3>Thực hiện quét giá</h3>
-
-            <form method="POST" action="/admin/scan-price">
-                <label>Chọn sản phẩm cần quét</label>
-
-                <select name="product_id" required>
-                    <option value="">-- Chọn sản phẩm --</option>
-
-                    <?php while ($product = mysqli_fetch_assoc($products)) { ?>
-                        <option 
-                            value="<?= e($product['id']) ?>"
-                            <?= $selectedProductId == $product['id'] ? 'selected' : '' ?>
-                        >
-                            <?= e($product['name']) ?>
-                        </option>
-                    <?php } ?>
-                </select>
-
-                <button type="submit">
-                    Quét giá sản phẩm này
-                </button>
-            </form>
+            <p>Quét giá theo từng sản phẩm hoặc quét toàn bộ URL đã gán trong hệ thống.</p>
         </div>
+
+        <form 
+            method="POST" 
+            action="/admin/scan-price/all"
+            onsubmit="return confirm('Bạn có chắc muốn quét giá tất cả sản phẩm không? Quá trình này có thể mất vài phút.')"
+        >
+            <button type="submit" class="btn-scan-all">
+                Quét giá tất cả sản phẩm
+            </button>
+        </form>
+    </div>
+
+    <form method="POST" action="/admin/scan-price">
+        <label>Chọn sản phẩm cần quét</label>
+
+        <select name="product_id" required>
+            <option value="">-- Chọn sản phẩm --</option>
+
+            <?php while ($product = mysqli_fetch_assoc($products)) { ?>
+                <option 
+                    value="<?= e($product['id']) ?>"
+                    <?= $selectedProductId == $product['id'] ? 'selected' : '' ?>
+                >
+                    <?= e($product['name']) ?>
+                </option>
+            <?php } ?>
+        </select>
+
+        <button type="submit">
+            Quét giá sản phẩm này
+        </button>
+    </form>
+</div>
 
         <?php if (!empty($scanResults)) { ?>
             <div class="card">

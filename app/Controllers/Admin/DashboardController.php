@@ -113,11 +113,12 @@ class DashboardController extends Controller
             $ownPrice = $latest['own']['price'] ?? null;
             $ownUpdatedAt = $latest['own']['scanned_at'] ?? null;
 
-            $marketPrices = $latest['market'];
+         $marketPrices = $latest['market'];
 
-            $marketMin = null;
-            $marketMax = null;
-            $cheapestShop = null;
+$marketMin = null;
+$marketMax = null;
+$cheapestShop = null;
+$marketCount = count($marketPrices);
 
             if (!empty($marketPrices)) {
                 foreach ($marketPrices as $marketItem) {
@@ -132,12 +133,14 @@ class DashboardController extends Controller
                 }
             }
 
-            $difference = null;
-            $status = 'no_price';
-            $statusText = 'Chưa có dữ liệu';
+       $difference = null;
+$percentDiff = null;
+$status = 'no_price';
+$statusText = 'Chưa có dữ liệu';
 
-            if ($ownPrice && $marketMin) {
-                $difference = $ownPrice - $marketMin;
+          if ($ownPrice && $marketMin) {
+    $difference = $ownPrice - $marketMin;
+    $percentDiff = round(($difference / $marketMin) * 100, 2);
 
                 if ($difference > 0) {
                     $status = 'higher';
@@ -176,7 +179,9 @@ class DashboardController extends Controller
                 'cheapest_shop' => $cheapestShop,
                 'difference' => $difference,
                 'status' => $status,
-                'status_text' => $statusText
+                'status_text' => $statusText,
+                'market_count' => $marketCount,
+                'percent_diff' => $percentDiff,
             ];
         }
 

@@ -33,7 +33,61 @@ class ScanPriceController extends Controller
             'scanResults' => $scanResults
         ]);
     }
+public function scanAll()
+{
+    Auth::check();
 
+    $links = ProductLink::allForScan();
+
+    if (mysqli_num_rows($links) == 0) {
+        Session::setFlash('warning', 'Chưa có URL sản phẩm nào để quét giá.');
+        $this->redirect('/admin/scan-price');
+    }
+
+    $scanResults = [];
+    $successCount = 0;
+    $failCount = 0;
+
+    while ($row = mysqli_fetch_assoc($links)) {
+        $price = PriceCrawlerService::scan($row['product_url']);
+
+        if ($price) {
+            PriceHistory::create($row['product_id'], $row['shop_id'], $price);
+            $successCount++;
+
+            $scanResults[] = [
+                'product' => $row['product_name'],
+                'shop' => $row['shop_name'],
+                'url' => $row['product_url'],
+                'status' => 'success',
+                'message' => formatMoney($price)
+            ];
+        } else {
+            $failCount++;
+
+            $scanResults[] = [
+                'product' => $row['product_name'],
+                'shop' => $row['shop_name'],
+                'url' => $row['product_url'],
+                'status' => 'fail',
+                'message' => 'Không tìm thấy giá'
+            ];
+        }
+    }
+
+    $_SESSION['scan_results'] = $scanResults;
+
+    if ($successCount > 0) {
+        Session::setFlash(
+            'success',
+            'Quét tất cả hoàn tất. Thành công: ' . $successCount . ', thất bại: ' . $failCount . '.'
+        );
+    } else {
+        Session::setFlash('error', 'Quét tất cả thất bại. Không URL nào lấy được giá.');
+    }
+
+    $this->redirect('/admin/scan-price');
+}
     public function scan()
     {
         Auth::check();

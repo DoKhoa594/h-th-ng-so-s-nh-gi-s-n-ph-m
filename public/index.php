@@ -67,6 +67,7 @@ $router->get('/admin/prices/delete', [PriceController::class, 'delete']);
 $router->get('/admin/scan-price', [ScanPriceController::class, 'index']);
 $router->post('/admin/scan-price', [ScanPriceController::class, 'scan']);
 
+$router->post('/admin/scan-price/all', [ScanPriceController::class, 'scanAll']);
 
 $router->dispatch();
 
